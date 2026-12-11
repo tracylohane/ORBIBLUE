@@ -36,14 +36,14 @@ import re
 import statistics
 import sys
 
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+WORD_RE = re.compile(r"[A-Za-zÀ-ÿ0-9$%'’-]+")
 NUMBER_RE = re.compile(
-    r"\$\s?\d[\d,]*(?:\.\d+)?"                       # money, whole
+    r"(?:R\$|\$)\s?\d[\d,.]*(?:\.\d+)?"              # money, whole (also R$)
     r"|\b\d[\d,]*(?:\.\d+)?\s?"                      # a figure, with or
     r"(?:%|k\b|x\b|hrs?\b|hours?\b|mins?\b|minutes?\b"  # without a unit
     r"|days?\b|weeks?\b|months?\b|years?\b)?",
     re.IGNORECASE)
-PROPER_RE = re.compile(r"(?<!^)\b[A-Z][a-z]{2,}\b")
+PROPER_RE = re.compile(r"(?<!^)\b[A-ZÀ-Ý][a-zà-ÿ]{2,}\b")
 HASHTAG_RE = re.compile(r"(?:^|\s)#\w+")
 EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF☀-➿]")
 
@@ -61,6 +61,66 @@ MONEY_WORDS = {
     "dollars", "dollar", "bucks", "grand", "percent", "cents",
     "millionaire", "billionaire", "revenue", "profit", "salary", "rent",
 }
+
+# --- Portuguese (Brazil) -----------------------------------------------------
+# Added for Portuguese-language accounts. Applied on top of the English sets,
+# only when the hook looks Portuguese (see is_pt), so English scoring is
+# unchanged. "no" is excluded for PT because it is the preposition "in the".
+PT_MARKERS = {
+    "não", "nao", "você", "voce", "que", "para", "seu", "sua", "seus", "suas",
+    "uma", "com", "é", "sem", "mais", "por", "meu", "minha", "nós", "gente",
+    "pra", "como", "mas", "já", "só", "isso", "esse", "essa", "eu", "do", "da",
+}
+
+PT_SPOKEN_NUMBERS = {
+    "dois", "duas", "três", "tres", "quatro", "cinco", "seis", "sete", "oito",
+    "nove", "dez", "onze", "doze", "quinze", "vinte", "trinta", "quarenta",
+    "cinquenta", "sessenta", "setenta", "oitenta", "noventa", "cem", "cento",
+    "mil", "milhão", "milhao", "milhões", "bilhão", "dúzia", "metade", "dobro",
+}
+
+PT_MONEY_WORDS = {
+    "real", "reais", "grana", "faturamento", "lucro", "prejuízo", "prejuizo",
+    "aluguel", "salário", "salario", "centavos", "porcento",
+}
+
+PT_STAKES = {
+    "pare", "parar", "nunca", "errado", "errada", "erro", "erros", "perdeu",
+    "perdi", "perder", "perdendo", "perda", "custa", "custo", "custou",
+    "quebrado", "quebrada", "quebrou", "falhou", "falha", "ninguém", "ninguem",
+    "não", "nao", "nem", "demitido", "apagou", "matou", "substituiu", "grátis",
+    "gratis", "pago", "cobrou", "contratou", "economizou", "primeiro",
+    "proibido", "pior", "odeio", "desperdício", "desperdicio", "desperdiçar",
+    "golpe", "mentira", "mentiu", "verdade", "escondido", "roubou", "antes",
+    "até", "ate", "invés", "ao invés", "mas", "exceto", "problema", "risco",
+    "perigo", "alerta", "arrependo", "deveria", "ainda", "já", "só", "somente",
+    "sem", "contra", "afinal", "vitrine", "sumiu", "deixou", "morreu",
+}
+
+PT_WEAK_OPENERS = [
+    "oi", "olá", "ola", "e aí", "e ai", "fala", "galera", "gente", "pessoal",
+    "bom", "então", "entao", "hoje", "bem-vindo", "bem vindo", "vamos",
+    "basicamente", "sinceramente", "olha", "escuta", "eu queria", "eu quero",
+    "você sabia", "voce sabia", "você já", "voce ja", "neste", "nesse",
+    "nessa", "nesta", "tem uma coisa", "uma das", "isso é", "isso e",
+    "como um", "se você", "se voce",
+]
+
+PT_IMPERATIVES = {
+    "pare", "roube", "copie", "apague", "tente", "veja", "assista", "leia",
+    "salve", "salva", "use", "crie", "faça", "faca", "escreva", "envie",
+    "mande", "comece", "desista", "nunca", "sempre", "não", "nao", "coloque",
+    "rode", "confira", "olhe", "pense", "descubra", "evite",
+}
+
+PT_DEALBREAKERS = [
+    (re.compile(r"(?i)^\s*(?:pare de rolar|não role|nao role)"),
+     "Abre com \"pare de rolar\". Pedir atenção prova que você não a conquistou."),
+    (re.compile(r"(?i)\b(?:(?:neste|nesse|nesta|nessa|no) (?:v[ií]deo|reel)|hoje eu vou|eu vou te mostrar|vou mostrar como)\b"),
+     "Preâmbulo de vídeo. Apague e abra no ganho."),
+    (re.compile(r"(?i)^\s*(?:oi|ol[áa]|e a[ií]|fala|bem[- ]vindo|galera|pessoal)\b"),
+     "Saudação. Ninguém abriu o feed para ser cumprimentado."),
+]
 
 # Words that put something on the line. A hook with none of these is a
 # statement; a hook with one is a reason to keep watching.
@@ -109,6 +169,14 @@ DEALBREAKERS = [
 ]
 
 
+def is_pt(text):
+    """True when the hook looks Portuguese: accents, or common PT function words."""
+    if re.search(r"[ãõçáéíóúâêô]", text.lower()):
+        return True
+    toks = {x.lower().strip("'’") for x in words(text)}
+    return len(toks & PT_MARKERS) >= 2
+
+
 def clamp(n):
     return max(0.0, min(100.0, n))
 
@@ -140,7 +208,9 @@ def check_specificity(text):
     nums = [n.strip() for n in NUMBER_RE.findall(text) if n.strip()]
     propers = set(PROPER_RE.findall(text))
     low = [w.lower().strip("'’") for w in words(text)]
-    spoken = [w for w in low if w in SPOKEN_NUMBERS or w in MONEY_WORDS]
+    pt = is_pt(text)
+    spoken = [w for w in low if w in SPOKEN_NUMBERS or w in MONEY_WORDS
+              or (pt and (w in PT_SPOKEN_NUMBERS or w in PT_MONEY_WORDS))]
     hits = len(nums) + len(propers) + len(spoken)
     score = 15.0 if hits == 0 else clamp(45 + hits * 30)
     found = ", ".join(nums[:2] + sorted(propers)[:2] + spoken[:2])
@@ -151,9 +221,11 @@ def check_specificity(text):
 def check_stakes(text):
     """Tension, cost, negation. Something the viewer might lose."""
     w = [x.lower().strip("'’") for x in words(text)]
-    hits = [x for x in w if x in STAKES]
+    pt = is_pt(text)
+    stakes = (STAKES - {"no"}) | PT_STAKES if pt else STAKES
+    hits = [x for x in w if x in stakes]
     markers = sorted(set(hits))
-    if re.search(r"\$\s?\d", text):
+    if re.search(r"(?:R\$|\$)\s?\d", text):
         markers.append("a price")
     n = len(markers)
     score = {0: 20.0, 1: 70.0}.get(n, 100.0)
@@ -171,13 +243,17 @@ def check_frontload(text):
     opener = " ".join(low[:2])
     penalty = 0
     hit_opener = None
-    for weak in WEAK_OPENERS:
+    pt = is_pt(text)
+    stakes = (STAKES - {"no"}) | PT_STAKES if pt else STAKES
+    spoken_nums = SPOKEN_NUMBERS | PT_SPOKEN_NUMBERS if pt else SPOKEN_NUMBERS
+    money = MONEY_WORDS | PT_MONEY_WORDS if pt else MONEY_WORDS
+    for weak in (WEAK_OPENERS + PT_WEAK_OPENERS if pt else WEAK_OPENERS):
         if opener.startswith(weak) or low[0] == weak:
             penalty, hit_opener = 30, weak
             break
     payload = None
     for i, token in enumerate(low):
-        if (token in STAKES or token in SPOKEN_NUMBERS or token in MONEY_WORDS
+        if (token in stakes or token in spoken_nums or token in money
                 or NUMBER_RE.match(w[i]) or (i and PROPER_RE.match(w[i]))):
             payload = i
             break
@@ -201,11 +277,15 @@ def check_address(text):
     """Aimed at one viewer, or floating in the air."""
     low = text.lower()
     w = [x.lower().strip("'’") for x in words(text)]
-    if re.search(r"\b(you|your|you're|youre|yourself)\b", low):
+    pt = is_pt(text)
+    if re.search(r"\b(you|your|you're|youre|yourself)\b", low) or (
+            pt and re.search(r"\b(você|voce|vc|seu|sua|seus|suas|teu|tua|te|cê)\b", low)):
         return 100.0, "speaks to the viewer"
-    if w and w[0] in IMPERATIVES:
+    imps = IMPERATIVES | PT_IMPERATIVES if pt else IMPERATIVES
+    if w and w[0] in imps:
         return 90.0, f"imperative opener (\"{w[0]}\")"
-    if re.search(r"\b(i|my|me|we|our)\b", low):
+    if re.search(r"\b(i|my|me|we|our)\b", low) or (
+            pt and re.search(r"\b(eu|meu|minha|meus|minhas|nós|nos|nosso|nossa|a gente)\b", low)):
         return 70.0, "first person, no viewer named"
     return 35.0, "third person, nobody in the room"
 
@@ -221,7 +301,8 @@ def run(text):
         "FRONTLOAD": check_frontload(text),
         "ADDRESS": check_address(text),
     }
-    flags = [msg for pattern, msg in DEALBREAKERS if pattern.search(text)]
+    dbs = DEALBREAKERS + PT_DEALBREAKERS if is_pt(text) else DEALBREAKERS
+    flags = [msg for pattern, msg in dbs if pattern.search(text)]
     scores = [results[c][0] for c in CHECKS]
     # The weakest property caps the hook, same logic as detect.py: one bad
     # property is enough for the thumb to keep moving.

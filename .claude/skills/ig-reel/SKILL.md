@@ -30,10 +30,12 @@ script. This is the case for @orbibluecreative.
 - **Replace "humanize the script" with humanize the cards and caption**
   (still run `/ig-human`).
 - **Language:** write in Brazilian Portuguese, in the tone from `voice.md`.
-- `hookscore.py` was built and tested on English hooks. Its LENGTH,
-  SPECIFICITY and FRONTLOAD checks work on Portuguese. STAKES and ADDRESS
-  look for English words, so they under-score Portuguese hooks. Judge those
-  two by eye and do not rely on the total.
+- `hookscore.py` was built and tested on English hooks. It now also detects
+  Portuguese (accents or common PT words) and applies PT word lists for
+  stakes, numbers, money, weak openers, imperatives and greetings. English
+  scoring is unchanged. The PT lists are a first pass and are not validated
+  against real PT hooks, so read the ranking as a guide and check STAKES and
+  ADDRESS by eye.
 - The loop rule still applies: echo a word from the hook card in the last card.
 - The ask is one line: "link na bio" (no keyword CTA exists, do not invent one).
 
