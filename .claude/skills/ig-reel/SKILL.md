@@ -11,6 +11,33 @@ description: >-
 
 # ig-reel
 
+## Faceless mode (check voice.md first)
+
+If `voice.md` says the account is faceless and silent (no face, no voiceover,
+no speech), this section overrides everything below that assumes a spoken
+script. This is the case for @orbibluecreative.
+
+- **No spoken script.** The "script" is a list of on-screen cards, one per beat,
+  plus the caption. Do not write lines for anyone to say out loud, and do not
+  mention speech rate, voice, or "to camera".
+- **Time it as cards**, with `python3 beats.py cards.txt --silent --target 20`.
+  Each line is one card, held at reading speed (3 words/s, minimum 1.2s).
+  The hook card must be readable in 3s: about 9 words or fewer, up at frame 1.
+- **Visuals carry the reel.** For every card also give a one-line visual
+  direction (screen recording of the site, the egg or chess motif, a product
+  shot, a before/after of a broken link). The frame must change every card.
+- **Audio** is licensed music or trending audio only, noted as a suggestion.
+- **Replace "humanize the script" with humanize the cards and caption**
+  (still run `/ig-human`).
+- **Language:** write in Brazilian Portuguese, in the tone from `voice.md`.
+- `hookscore.py` was built and tested on English hooks. Its LENGTH,
+  SPECIFICITY and FRONTLOAD checks work on Portuguese. STAKES and ADDRESS
+  look for English words, so they under-score Portuguese hooks. Judge those
+  two by eye and do not rely on the total.
+- The loop rule still applies: echo a word from the hook card in the last card.
+- The ask is one line: "link na bio" (no keyword CTA exists, do not invent one).
+
+
 Turns one raw idea into a Reel that somebody finishes.
 
 Two tools live in this folder and they both actually run. Use them. Do not

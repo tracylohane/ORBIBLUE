@@ -26,9 +26,9 @@ import json
 import re
 import sys
 
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+WORD_RE = re.compile(r"[A-Za-zÀ-ÿ0-9$%'’-]+")
 SENT_RE = re.compile(r"[^.!?]+[.!?]*")
-CONCRETE_RE = re.compile(r"\$\s?\d|\b\d[\d,.]*\b|(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
+CONCRETE_RE = re.compile(r"\$\s?\d|\b\d[\d,.]*\b|(?<!^)\b[A-ZÀ-Ý][a-zà-ÿ]{2,}\b", re.MULTILINE)
 STOPWORDS = {
     "the", "a", "an", "and", "or", "but", "if", "of", "to", "in", "on", "for",
     "with", "that", "this", "it", "is", "are", "was", "were", "be", "been",
@@ -36,6 +36,11 @@ STOPWORDS = {
     "so", "just", "not", "no", "do", "did", "does", "have", "has", "had",
     "will", "can", "at", "as", "by", "from", "out", "up", "off", "one", "all",
 }
+
+# Silent mode (faceless, no voice): each line is an on-screen card. A card is
+# held long enough to be read, not spoken.
+READ_WPS = 3.0           # words per second a viewer reads on-screen text.
+MIN_CARD = 1.2           # shortest a card can sit on screen and still register.
 
 HOOK_WINDOW = 3.0        # seconds. Past this, the thumb has already decided.
 MAX_BEAT = 4.0           # seconds on one idea with no change on screen.
@@ -57,13 +62,13 @@ def tc(seconds):
     return f"{int(m)}:{s:04.1f}"
 
 
-def split_beats(raw, wps):
+def split_beats(raw, wps, silent=False):
     """One line is one beat, unless a line is too long to be one."""
     beats = []
     for line in [l.strip() for l in raw.splitlines()]:
         if not line:
             continue
-        if len(words(line)) / wps <= MAX_BEAT * 1.5:
+        if silent or len(words(line)) / wps <= MAX_BEAT * 1.5:
             beats.append(line)
             continue
         # Long paragraph: break it at sentence ends so the timings mean
@@ -82,16 +87,16 @@ def split_beats(raw, wps):
     return beats
 
 
-def analyse(raw, wpm=165, target=None):
-    wps = wpm / 60.0
-    beats = split_beats(raw, wps)
+def analyse(raw, wpm=165, target=None, silent=False):
+    wps = READ_WPS if silent else wpm / 60.0
+    beats = split_beats(raw, wps, silent)
     if not beats:
         return None
 
     rows, clock = [], 0.0
     for i, text in enumerate(beats):
         n = len(words(text))
-        dur = n / wps
+        dur = max(MIN_CARD, n / wps) if silent else n / wps
         rows.append({
             "n": i + 1,
             "start": round(clock, 2),
@@ -118,7 +123,7 @@ def analyse(raw, wpm=165, target=None):
     notes = []
     if rows[0]["dur"] > HOOK_WINDOW:
         rows[0]["flags"].append(f"hook runs {rows[0]['dur']:.1f}s, past the {HOOK_WINDOW:.0f}s mark")
-        notes.append(f"Beat 1 takes {rows[0]['dur']:.1f}s to say. Cut it to "
+        notes.append(f"Beat 1 takes {rows[0]['dur']:.1f}s to {'read' if silent else 'say'}. Cut it to "
                      f"{int(HOOK_WINDOW * wps)} words or fewer, or the hook lands after "
                      "the decision has been made.")
     if rows[0]["concrete"] == 0:
@@ -167,7 +172,7 @@ def analyse(raw, wpm=165, target=None):
                          "or shoot it short. Short is usually right.")
 
     return {
-        "wpm": wpm, "target": target,
+        "wpm": wpm, "silent": silent, "target": target,
         "total_seconds": round(total, 2),
         "total_words": sum(r["words"] for r in rows),
         "beats": rows,
@@ -176,8 +181,9 @@ def analyse(raw, wpm=165, target=None):
 
 
 def render(a, out=sys.stdout):
-    head = (f"BEAT SHEET  ·  {a['total_words']} words  ·  ~{a['total_seconds']:.1f}s "
-            f"at {a['wpm']} wpm" + (f"  ·  target {a['target']}s" if a["target"] else ""))
+    rate = f"{READ_WPS:g} words/s reading" if a.get("silent") else f"{a['wpm']} wpm"
+    head = (f"{'CARD' if a.get('silent') else 'BEAT'} SHEET  ·  {a['total_words']} words  ·  ~{a['total_seconds']:.1f}s "
+            f"at {rate}" + (f"  ·  target {a['target']}s" if a["target"] else ""))
     print("\n" + head, file=out)
     print("=" * max(len(head), 72), file=out)
     for r in a["beats"]:
@@ -195,12 +201,14 @@ def main():
     ap = argparse.ArgumentParser(description="Time a Reel script into a beat sheet.")
     ap.add_argument("input", nargs="?", default="-", help="script file, or - for stdin")
     ap.add_argument("--wpm", type=float, default=165, help="speaking rate (default 165)")
+    ap.add_argument("--silent", action="store_true",
+                    help="faceless/no voice: time each line as an on-screen card (reading speed)")
     ap.add_argument("--target", type=float, help="target length in seconds")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    a = analyse(raw, wpm=args.wpm, target=args.target)
+    a = analyse(raw, wpm=args.wpm, target=args.target, silent=args.silent)
     if not a:
         print("empty script", file=sys.stderr)
         sys.exit(2)
