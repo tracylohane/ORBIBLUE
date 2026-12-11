@@ -8,7 +8,7 @@ Items marked (TBC) are not confirmed yet. Skills must ask, never guess.
 - **Name:** Orbiblue Creative (Órbi Blue)
 - **Handle:** @orbibluecreative
 - **What I do, in one sentence:** Digital marketing, landing pages, websites, video and social media.
-- **Who I am talking to:** (TBC) niche and city/region not defined yet.
+- **Who I am talking to:** owners of small local businesses, mainly restaurants and food shops (sushi, burgers, sweets), who already sell through Instagram and WhatsApp but have no website, or a website that does not sell. City/region not defined (TBC).
 - **What I sell:** landing pages, websites, social media management, video.
 
 ## What I sound like
@@ -19,7 +19,7 @@ Items marked (TBC) are not confirmed yet. Skills must ask, never guess.
   3. "No jogo do digital, quem tem estratégia sai na frente. Qual vai ser o seu próximo movimento?"
 - **On camera I am:** never on camera. Visual format: on-screen text + caption.
 - **Words I actually use:** "a gente", "estratégia", "experiência", "resultado", "vender", direct questions. Examples: "Seguidor é só o começo." / "Qual vai ser o seu próximo movimento?"
-- **Words I would never say out loud:** (TBC)
+- **Words I would never say out loud:** swearing, "fique rico", "dinheiro fácil", "viral garantido", "segredo", "garantia de vendas", any promise of results without work. Tone is direct and strategic, never miracle-promise.
 - **Do I swear:** no
 - **Emoji in captions:** yes. Used: 🚀 ✨ 🥚 ♟️
 - **Face on camera:** never
@@ -34,16 +34,15 @@ Skip speech-rate (wpm) assumptions. Recurring visual motifs: the egg (🥚) and 
 
 ## My positions
 
-(TBC) Candidates, not confirmed. Ask the owner which are really hers:
-1. Site bonito sem estratégia não vende.
-2. Seguidor não é cliente.
-3. Boca a boca sozinho não sustenta uma marca.
+1. Site bonito sem estratégia não vende. ("Site bonito todo mundo tem. Experiência, só quem fala com a Órbi Blue.")
+2. Seguidor não é cliente. ("Seguidor é só o começo. A gente ajuda a transformar sua audiência em clientes.")
+3. Boca a boca sozinho não sustenta uma marca. ("Leve a sua marca além do boca a boca.")
 
 ## Off limits
 
 - **Topics I do not post about:** sex, children.
 - **Clients, numbers or names I cannot say publicly:** none provided so far. No client names or client results exist to cite.
-- **Claims I am not allowed to make:** none known (no NDA/regulation reported). (TBC)
+- **Claims I am not allowed to make:** none known: no NDA and no regulated-industry rules. Still never promise results.
 
 ## Proof I can use
 
@@ -57,6 +56,6 @@ Real account numbers only. No client, sales or revenue numbers exist yet. Never 
 
 ## The ask
 
-- **My keyword CTA, if I use one:** (TBC) none today.
+- **My keyword CTA, if I use one:** none. Do not invent one.
 - **Current CTA:** "link na bio"
 - **Where my link goes:** www.orbiblue.site and WhatsApp.
